@@ -1,7 +1,4 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb; // Thêm dòng này
-import 'package:image_picker/image_picker.dart';
 import '../models/note.dart';
 
 class NoteScreen extends StatefulWidget {
@@ -17,7 +14,6 @@ class _NoteScreenState extends State<NoteScreen> {
   final _titleController = TextEditingController();
   final _contentController = TextEditingController();
   late String _noteId;
-  String? _imagePath;
 
   @override
   void initState() {
@@ -26,7 +22,6 @@ class _NoteScreenState extends State<NoteScreen> {
       _noteId = widget.note!.id;
       _titleController.text = widget.note!.title;
       _contentController.text = widget.note!.content;
-      _imagePath = widget.note!.imagePath;
     } else {
       _noteId = DateTime.now().millisecondsSinceEpoch.toString();
     }
@@ -39,37 +34,15 @@ class _NoteScreenState extends State<NoteScreen> {
     super.dispose();
   }
 
-  Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      setState(() {
-        _imagePath = pickedFile.path;
-      });
-    }
-  }
-
-  void _removeImage() {
-    setState(() {
-      _imagePath = null;
-    });
-  }
-
-  Note _prepareToPop() {
-    return Note(
-      id: _noteId,
-      title: _titleController.text,
-      content: _contentController.text,
-      modifiedTime: DateTime.now(),
-      imagePath: _imagePath,
-    );
-  }
-
-  void _manualPop() {
-    if (_titleController.text.isNotEmpty ||
-        _contentController.text.isNotEmpty ||
-        _imagePath != null) {
-      Navigator.of(context).pop(_prepareToPop());
+  void _saveAndPop() {
+    if (_titleController.text.trim().isNotEmpty || _contentController.text.trim().isNotEmpty) {
+      final note = Note(
+        id: _noteId,
+        title: _titleController.text.trim().isEmpty ? 'Ghi chú không tiêu đề' : _titleController.text.trim(),
+        content: _contentController.text,
+        modifiedTime: DateTime.now(),
+      );
+      Navigator.of(context).pop(note);
     } else {
       Navigator.of(context).pop();
     }
@@ -78,86 +51,45 @@ class _NoteScreenState extends State<NoteScreen> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false, 
+      canPop: false,
       onPopInvoked: (didPop) {
         if (didPop) return;
-        _manualPop(); 
+        _saveAndPop();
       },
       child: Scaffold(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: Colors.white,
         appBar: AppBar(
           elevation: 0,
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.white,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new),
-            onPressed: _manualPop,
+            icon: const Icon(Icons.arrow_back_ios_new, color: Colors.black87),
+            onPressed: _saveAndPop,
           ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              onPressed: _pickImage,
-              tooltip: 'Thêm ảnh',
-            ),
-          ],
         ),
         body: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 10.0),
+          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 10.0),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_imagePath != null)
-                Stack(
-                  alignment: Alignment.topRight,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12.0),
-                      child: kIsWeb 
-                        ? Image.network(_imagePath!)
-                        : Image.file(File(_imagePath!)),
-                    ),
-                    IconButton(
-                      icon: const CircleAvatar(
-                        backgroundColor: Colors.black54,
-                        child: Icon(Icons.close, color: Colors.white, size: 20),
-                      ),
-                      onPressed: _removeImage,
-                      tooltip: 'Xóa ảnh',
-                    ),
-                  ],
+              TextField(
+                controller: _titleController,
+                decoration: const InputDecoration(
+                  hintText: 'Tiêu đề',
+                  border: InputBorder.none,
+                  hintStyle: TextStyle(color: Colors.grey, fontSize: 24, fontWeight: FontWeight.bold),
                 ),
-              const SizedBox(height: 10),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    'Tiêu đề:',
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineMedium
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: TextField(
-                      controller: _titleController,
-                      decoration: const InputDecoration(
-                        hintText: 'Nhập tiêu đề...',
-                        border: InputBorder.none,
-                      ),
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                ],
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.black87),
               ),
-              const SizedBox(height: 8),
+              const Divider(color: Colors.transparent, height: 10),
               TextField(
                 controller: _contentController,
                 decoration: const InputDecoration(
-                  hintText: 'Nội dung...',
+                  hintText: 'Bắt đầu ghi chú...',
                   border: InputBorder.none,
+                  hintStyle: TextStyle(color: Colors.grey, fontSize: 18),
                 ),
-                maxLines: 10,
-                style: Theme.of(context).textTheme.bodyLarge,
+                maxLines: null,
+                style: const TextStyle(fontSize: 18, color: Colors.black87, height: 1.5),
               ),
             ],
           ),
